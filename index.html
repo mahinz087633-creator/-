@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>জেডএসএস অনলাইন কুইজ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Bengali","SolaimanLipi",Arial,sans-serif;background:linear-gradient(135deg,#e8f5e9,#e3f2fd);color:#17202a}
+.container{max-width:850px;margin:auto;padding:15px}
+.card{background:#fff;border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 30px rgba(0,0,0,.1)}
+.header{text-align:center;padding:25px 15px;background:linear-gradient(135deg,#087f5b,#075985);color:#fff;border-radius:20px}
+.header .icon{font-size:44px}.header h1{font-size:27px;margin:8px 0}.header p{margin:0}
+input[type=text]{width:100%;padding:14px;margin:8px 0;border:1px solid #ddd;border-radius:12px;font-size:16px}
+.btn{width:100%;border:0;padding:15px;border-radius:12px;background:#087f5b;color:#fff;font-size:18px;font-weight:bold;cursor:pointer;margin-top:10px}
+.info{background:#f1f8f5;padding:15px;border-radius:12px;margin:15px 0;line-height:1.8}
+.hidden{display:none}.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.progress{font-weight:bold;color:#087f5b}.timer{background:#fff3cd;color:#856404;padding:10px 15px;border-radius:10px;font-weight:bold;font-size:18px}
+.timer.danger{background:#f8d7da;color:#842029}.question{font-size:21px;font-weight:bold;line-height:1.6;margin-bottom:20px}
+.option{display:block;padding:14px;margin:10px 0;border:2px solid #e2e8f0;border-radius:12px;cursor:pointer;font-size:17px}
+.option:hover,.option.selected{border-color:#087f5b;background:#dcfce7}.option input{width:auto;margin-right:10px}
+.result{text-align:center}.score{font-size:55px;font-weight:bold;color:#087f5b;margin:15px}.result-box{background:#f8fafc;padding:20px;border-radius:15px;margin-top:20px;line-height:2;text-align:left}
+.review{margin-top:20px}.review-item{padding:15px;margin:10px 0;border-radius:10px;background:#f8fafc}.correct{border-left:5px solid #16a34a}.wrong{border-left:5px solid #dc2626}
+.footer{text-align:center;padding:20px;color:#64748b;font-size:14px}
+@media(max-width:600px){.card{padding:18px}.header h1{font-size:22px}.question{font-size:18px}.option{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header"><div class="icon">🏆</div><h1>জকিগঞ্জ সর্বসেবা সংঘ (জেডএসএস)</h1><p>অনলাইন কুইজ প্রতিযোগিতা</p></div>
+
+<div class="card" id="startScreen">
+<h2>📝 কুইজে অংশগ্রহণ করুন</h2>
+<div class="info"><b>কুইজের নিয়ম:</b><br>• মোট প্রশ্ন ব্যাংক: ৫০টি<br>• প্রত্যেক প্রতিযোগী পাবেন: ১০টি Random প্রশ্ন<br>• সময়: ১০ মিনিট<br>• প্রতিটি প্রশ্নের মান: ১<br>• মোট নম্বর: ১০</div>
+<input type="text" id="participantName" placeholder="আপনার নাম লিখুন" autocomplete="off">
+<input type="text" id="participantPhone" placeholder="মোবাইল নম্বর লিখুন" autocomplete="off">
+<button class="btn" onclick="startQuiz()">🚀 কুইজ শুরু করুন</button>
+</div>
+
+<div class="card hidden" id="quizScreen">
+<div class="quiz-top"><div class="progress" id="progress">প্রশ্ন ১ / ১০</div><div class="timer" id="timer">⏱️ 10:00</div></div>
+<div id="questionContainer"></div>
+<button class="btn" id="nextButton" onclick="nextQuestion()">পরবর্তী প্রশ্ন →</button>
+</div>
+
+<div class="card hidden" id="resultScreen">
+<div class="result"><h2>🎉 কুইজ সম্পন্ন!</h2><p id="resultName"></p><div class="score" id="score">0/10</div>
+<div class="result-box"><p>✅ সঠিক উত্তর: <b id="correctCount">0</b></p><p>❌ ভুল উত্তর: <b id="wrongCount">0</b></p><p>📊 প্রাপ্ত নম্বর: <b id="finalScore">0</b></p><p>⏱️ সময়: <b id="timeUsed">0</b></p></div></div>
+<div class="review" id="review"></div>
+<button class="btn" onclick="location.reload()">🔄 আবার শুরু করুন</button>
+</div>
+<div class="footer">© জকিগঞ্জ সর্বসেবা সংঘ (জেডএসএস) | Online Quiz Competition</div>
+</div>
+
+<script>
+const questionBank = [
+["জকিগঞ্জ কোন জেলার অন্তর্গত?",["মৌলভীবাজার","সিলেট","হবিগঞ্জ","সুনামগঞ্জ"],1],
+["জকিগঞ্জ কোন বিভাগের অন্তর্গত?",["ঢাকা","চট্টগ্রাম","সিলেট","রাজশাহী"],2],
+["জকিগঞ্জের পূর্ব পাশে কোন দেশ অবস্থিত?",["নেপাল","ভারত","মিয়ানমার","ভুটান"],1],
+["জকিগঞ্জের সীমান্তবর্তী ভারতীয় রাজ্য কোনটি?",["আসাম","মেঘালয়","ত্রিপুরা","পশ্চিমবঙ্গ"],0],
+["জকিগঞ্জের উল্লেখযোগ্য নদী কোনটি?",["পদ্মা","কর্ণফুলী","সুরমা","মেঘনা"],2],
+["জকিগঞ্জ উপজেলা কোন দেশের সীমান্তবর্তী?",["নেপাল","ভারত","ভুটান","মিয়ানমার"],1],
+["জকিগঞ্জ কোন অঞ্চলের অন্তর্ভুক্ত?",["বরেন্দ্র অঞ্চল","সিলেট অঞ্চল","পার্বত্য অঞ্চল","উপকূলীয় অঞ্চল"],1],
+["ইসলামের প্রথম খলিফা কে?",["হযরত উমর (রা.)","হযরত আলী (রা.)","হযরত আবু বকর (রা.)","হযরত উসমান (রা.)"],2],
+["পবিত্র কুরআনে মোট কতটি সূরা রয়েছে?",["১১০","১১২","১১৪","১১৬"],2],
+["কুরআনের প্রথম সূরার নাম কী?",["আল-বাকারা","আল-ফাতিহা","আন-নাস","আল-ইখলাস"],1],
+["কুরআনের সবচেয়ে বড় সূরা কোনটি?",["আল-বাকারা","আল-ইমরান","আন-নিসা","আল-মায়েদা"],0],
+["কুরআনের সবচেয়ে ছোট সূরা কোনটি?",["আল-ফালাক","আন-নাস","আল-কাওসার","আল-ইখলাস"],2],
+["মহানবী হযরত মুহাম্মদ (সা.) কোথায় জন্মগ্রহণ করেন?",["মদিনা","মক্কা","তায়েফ","জেরুজালেম"],1],
+["মহানবী (সা.)-এর পিতার নাম কী?",["আবু তালিব","আবদুল্লাহ","আবদুল মুত্তালিব","হামজা"],1],
+["মহানবী (সা.)-এর মাতার নাম কী?",["আমিনা","খাদিজা","আয়েশা","ফাতিমা"],0],
+["ইসলামের প্রথম মুয়াজ্জিন কে ছিলেন?",["হযরত বিলাল (রা.)","হযরত উমর (রা.)","হযরত সালমান (রা.)","হযরত আলী (রা.)"],0],
+["মুসলমানদের কিবলা কোনটি?",["মসজিদে নববী","কাবা শরিফ","মসজিদুল আকসা","মসজিদে কুবা"],1],
+["ইসলামের পাঁচটি স্তম্ভের সংখ্যা কত?",["৩","৪","৫","৬"],2],
+["রমজান মাসে কোন ইবাদত ফরজ?",["হজ","রোজা","কুরবানি","ইতেকাফ"],1],
+["যাকাত ইসলামের কততম স্তম্ভ?",["প্রথম","দ্বিতীয়","তৃতীয়","চতুর্থ"],2],
+["হজ কোন মাসে পালন করা হয়?",["রমজান","শাওয়াল","জিলহজ","মহররম"],2],
+["শবে কদর কোন মাসে আসে?",["শাবান","রমজান","শাওয়াল","জিলহজ"],1],
+["ইসলামের প্রথম যুদ্ধ কোনটি?",["উহুদ","খন্দক","বদর","তাবুক"],2],
+["হিজরি সনের প্রথম মাস কোনটি?",["সফর","মহররম","রজব","শাবান"],1],
+["ঈদুল ফিতর কোন মাসের পর আসে?",["শাবান","রমজান","শাওয়াল","জিলকদ"],1],
+["বাংলাদেশের রাজধানী কোনটি?",["চট্টগ্রাম","খুলনা","ঢাকা","সিলেট"],2],
+["বাংলাদেশের জাতীয় ফুল কোনটি?",["গোলাপ","শাপলা","জবা","বেলি"],1],
+["বাংলাদেশের জাতীয় ফল কোনটি?",["আম","কাঁঠাল","লিচু","কলা"],1],
+["বাংলাদেশের জাতীয় পাখি কোনটি?",["দোয়েল","শালিক","কোকিল","ময়ূর"],0],
+["বাংলাদেশের জাতীয় কবি কে?",["রবীন্দ্রনাথ ঠাকুর","কাজী নজরুল ইসলাম","জসীমউদ্দীন","জীবনানন্দ দাশ"],1],
+["বাংলাদেশের স্বাধীনতা দিবস কবে?",["২১ ফেব্রুয়ারি","২৬ মার্চ","১৬ ডিসেম্বর","১৭ এপ্রিল"],1],
+["বাংলাদেশের বিজয় দিবস কবে?",["২৬ মার্চ","২১ ফেব্রুয়ারি","১৬ ডিসেম্বর","১৫ আগস্ট"],2],
+["বাংলাদেশের মুক্তিযুদ্ধ কোন সালে সংঘটিত হয়?",["১৯৬৯","১৯৭০","১৯৭১","১৯৭২"],2],
+["বাংলাদেশের মুদ্রার নাম কী?",["রুপি","টাকা","দিনার","রিয়াল"],1],
+["বাংলাদেশের জাতীয় মসজিদের নাম কী?",["বায়তুল মোকাররম","ষাট গম্বুজ মসজিদ","তারা মসজিদ","চন্দনপুরা মসজিদ"],0],
+["ভাষা শহীদ দিবস কবে?",["২১ ফেব্রুয়ারি","২৬ মার্চ","১৬ ডিসেম্বর","১৪ ডিসেম্বর"],0],
+["বাংলাদেশের জাতীয় খেলা কোনটি?",["ক্রিকেট","ফুটবল","কাবাডি","হকি"],2],
+["জাতীয় স্মৃতিসৌধ কোথায় অবস্থিত?",["সাভার","গাজীপুর","টঙ্গী","কুমিল্লা"],0],
+["বাংলাদেশের মুক্তিযুদ্ধের সর্বাধিনায়ক কে ছিলেন?",["জিয়াউর রহমান","এম. এ. জি. ওসমানী","তাজউদ্দীন আহমদ","শেখ মুজিবুর রহমান"],1],
+["বাংলাদেশের বৃহত্তম সমুদ্রসৈকত কোনটি?",["কুয়াকাটা","পতেঙ্গা","কক্সবাজার","ইনানী"],2],
+["বিশ্বের বৃহত্তম মহাদেশ কোনটি?",["আফ্রিকা","ইউরোপ","এশিয়া","উত্তর আমেরিকা"],2],
+["বিশ্বের বৃহত্তম মহাসাগর কোনটি?",["আটলান্টিক","ভারত মহাসাগর","প্রশান্ত মহাসাগর","আর্কটিক"],2],
+["বিশ্বের বৃহত্তম ম্যানগ্রোভ বন কোনটি?",["আমাজন","সুন্দরবন","কঙ্গো বন","ব্ল্যাক ফরেস্ট"],1],
+["জাতিসংঘের সদর দপ্তর কোথায়?",["লন্ডন","জেনেভা","নিউইয়র্ক","প্যারিস"],2],
+["বাংলাদেশের জাতীয় পতাকার প্রধান দুটি রং কী?",["নীল ও সাদা","সবুজ ও লাল","লাল ও হলুদ","সবুজ ও হলুদ"],1],
+["বাংলাদেশের জাতীয় পশু কোনটি?",["হাতি","রয়েল বেঙ্গল টাইগার","হরিণ","সিংহ"],1],
+["বাংলাদেশের জাতীয় বৃক্ষ কোনটি?",["আমগাছ","নারিকেল গাছ","কাঁঠাল গাছ","বটগাছ"],0],
+["বাংলাদেশের জাতীয় মাছ কোনটি?",["ইলিশ","রুই","কাতলা","বোয়াল"],0],
+["বাংলাদেশের জাতীয় মুদ্রা কী?",["টাকা","রুপি","ডলার","দিনার"],0],
+["বাংলাদেশের জাতীয় সংগীতের রচয়িতা কে?",["কাজী নজরুল ইসলাম","রবীন্দ্রনাথ ঠাকুর","জসীমউদ্দীন","দ্বিজেন্দ্রলাল রায়"],1]
+].map(x=>({question:x[0],options:x[1],answer:x[2]}));
+
+const TOTAL_QUESTIONS=10,TOTAL_TIME=600;
+let quizQuestions=[],currentQuestion=0,userAnswers=[],timeLeft=TOTAL_TIME,timerInterval;
+
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function startQuiz(){
+ let name=document.getElementById("participantName").value.trim();
+ let phone=document.getElementById("participantPhone").value.trim();
+ if(!name){alert("দয়া করে আপনার নাম লিখুন।");return}
+ if(!phone){alert("দয়া করে আপনার মোবাইল নম্বর লিখুন।");return}
+ quizQuestions=shuffle(questionBank).slice(0,TOTAL_QUESTIONS);
+ userAnswers=new Array(TOTAL_QUESTIONS).fill(null);currentQuestion=0;timeLeft=TOTAL_TIME;
+ document.getElementById("startScreen").classList.add("hidden");
+ document.getElementById("quizScreen").classList.remove("hidden");
+ showQuestion();startTimer();
+}
+
+function showQuestion(){
+ const q=quizQuestions[currentQuestion],letters=["ক","খ","গ","ঘ"];
+ document.getElementById("progress").innerText=`প্রশ্ন ${currentQuestion+1} / ${TOTAL_QUESTIONS}`;
+ let html=`<div class="question">${currentQuestion+1}. ${q.question}</div>`;
+ q.options.forEach((o,i)=>{
+  let sel=userAnswers[currentQuestion]===i;
+  html+=`<label class="option ${sel?"selected":""}"><input type="radio" name="answer" ${sel?"checked":""} onchange="selectAnswer(${i})"> ${letters[i]}) ${o}</label>`;
+ });
+ document.getElementById("questionContainer").innerHTML=html;
+ document.getElementById("nextButton").innerText=currentQuestion===9?"✅ পরীক্ষা জমা দিন":"পরবর্তী প্রশ্ন →";
+}
+function selectAnswer(i){userAnswers[currentQuestion]=i;showQuestion()}
+function nextQuestion(){
+ if(userAnswers[currentQuestion]===null){alert("দয়া করে একটি উত্তর নির্বাচন করুন।");return}
+ if(currentQuestion<9){currentQuestion++;showQuestion()}else submitQuiz();
+}
+function startTimer(){
+ updateTimer();timerInterval=setInterval(()=>{timeLeft--;updateTimer();if(timeLeft<=0){clearInterval(timerInterval);alert("⏰ ১০ মিনিট শেষ। পরীক্ষা জমা দেওয়া হচ্ছে।");submitQuiz()}},1000);
+}
+function updateTimer(){
+ let m=Math.floor(timeLeft/60),s=timeLeft%60,t=document.getElementById("timer");
+ t.innerHTML=`⏱️ ${m}:${String(s).padStart(2,"0")}`;
+ if(timeLeft<=60)t.classList.add("danger");
+}
+function submitQuiz(){
+ clearInterval(timerInterval);
+ let correct=quizQuestions.reduce((n,q,i)=>n+(userAnswers[i]===q.answer?1:0),0);
+ let wrong=10-correct,used=600-timeLeft,m=Math.floor(used/60),s=used%60;
+ document.getElementById("quizScreen").classList.add("hidden");
+ document.getElementById("resultScreen").classList.remove("hidden");
+ document.getElementById("resultName").innerHTML=`<b>প্রতিযোগী:</b> ${document.getElementById("participantName").value.trim()}`;
+ document.getElementById("score").innerText=`${correct}/10`;
+ document.getElementById("correctCount").innerText=correct;
+ document.getElementById("wrongCount").innerText=wrong;
+ document.getElementById("finalScore").innerText=`${correct} / 10`;
+ document.getElementById("timeUsed").innerText=`${m} মিনিট ${s} সেকেন্ড`;
+ showReview();
+}
+function showReview(){
+ const letters=["ক","খ","গ","ঘ"];let html="<h3>📋 আপনার উত্তর পর্যালোচনা</h3>";
+ quizQuestions.forEach((q,i)=>{
+  let ok=userAnswers[i]===q.answer;
+  let your=userAnswers[i]===null?"উত্তর দেওয়া হয়নি":`${letters[userAnswers[i]]}) ${q.options[userAnswers[i]]}`;
+  html+=`<div class="review-item ${ok?"correct":"wrong"}"><b>${i+1}. ${q.question}</b><p>আপনার উত্তর: ${your}</p><p>সঠিক উত্তর: ${letters[q.answer]}) ${q.options[q.answer]}</p></div>`;
+ });
+ document.getElementById("review").innerHTML=html;
+}
+</script>
+</body>
+</html>
